@@ -55,8 +55,18 @@ footer{background:#fff;border-top:1px solid var(--line2);padding:12px 16px calc(
 .favhead{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px}
 .favhead p{margin:0;font-size:12px;font-weight:700;color:var(--muted)}
 .favhead button{border:0;background:transparent;font-size:12px;font-weight:700;color:var(--purple);padding:4px}
-#favs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#favs::-webkit-scrollbar{display:none}
+#favs{display:flex;gap:6px;flex-wrap:wrap;max-height:78px;overflow:hidden}
+.chip.more{background:var(--lav);color:var(--purple-d);font-weight:700}
+.chip.added{background:var(--purple);color:#fff}
+#favSheet{position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:100%;max-height:72dvh;border-radius:24px 24px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);display:none;flex-direction:column}
+#favSheet[open]{display:flex;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px;border:0;padding:0}
+.sheethead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheethead h2{margin:0;font-size:18px}
+.sheethead div{display:flex;gap:4px}
+#sheetFavs{display:flex;flex-wrap:wrap;gap:8px;overflow-y:auto;padding-bottom:4px}
+#sheetFavs .chip{height:42px;font-size:15px;padding:0 14px}
 .chip{flex:none;border:0;background:var(--chip);color:var(--ink2);border-radius:10px;padding:0 12px;height:36px;font-size:14px;font-weight:500}
 .chip.edit{background:#fff;border:1px solid var(--pink)}
 .nofav{font-size:13px;color:var(--faint);margin:0;padding:8px 0}
@@ -95,6 +105,12 @@ dialog input{width:100%;height:48px;border-radius:12px;border:1px solid var(--li
     <button id="addBtn" aria-label="추가"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
 </footer>
+
+<dialog id="favSheet" aria-labelledby="sheetTitle">
+  <button class="grab" id="grab" aria-label="닫기"></button>
+  <div class="sheethead"><h2 id="sheetTitle">자주 사는 것</h2><div><button class="textbtn" id="sheetEdit">편집</button><button class="textbtn" id="sheetClose">닫기</button></div></div>
+  <div id="sheetFavs"></div>
+</dialog>
 
 <dialog id="storeDlg">
   <form method="dialog" id="storeForm">
@@ -179,18 +195,44 @@ function render() {
   $('empty').hidden = st.items.length > 0;
   $('clear').hidden = !st.items.some((x) => x.done);
 
+  renderFavs();
+}
+
+const FAV_SHOW = 5;
+let justAdded = '';
+function favChip(name) {
+  const b = document.createElement('button');
+  b.className = 'chip' + (favEditing ? ' edit' : '') + (justAdded === name && !favEditing ? ' added' : '');
+  b.textContent = favEditing ? '✕ ' + name : (justAdded === name ? '✓ ' + name : '＋ ' + name);
+  b.onclick = () => {
+    if (favEditing) { toggleFav(name); return; }
+    addItems([name]); justAdded = name; renderFavs();
+    setTimeout(() => { if (justAdded === name) { justAdded = ''; renderFavs(); } }, 1200);
+  };
+  return b;
+}
+function renderFavs() {
+  const st = store();
   const favs = $('favs');
   favs.innerHTML = '';
   $('favEdit').textContent = favEditing ? '완료' : '편집';
   $('favEdit').hidden = st.favs.length === 0 && !favEditing;
   if (!st.favs.length) favs.innerHTML = '<p class="nofav">항목 옆 장바구니를 누르면 여기에 저장돼요</p>';
-  st.favs.forEach((name) => {
-    const b = document.createElement('button');
-    b.className = 'chip' + (favEditing ? ' edit' : '');
-    b.textContent = (favEditing ? '✕ ' : '＋ ') + name;
-    b.onclick = () => { if (favEditing) toggleFav(name); else addItems([name]); };
-    favs.appendChild(b);
-  });
+  const many = st.favs.length > FAV_SHOW;
+  st.favs.slice(0, many ? FAV_SHOW - 1 : FAV_SHOW).forEach((name) => favs.appendChild(favChip(name)));
+  if (many) {
+    const m = document.createElement('button');
+    m.className = 'chip more';
+    m.textContent = `전체 보기 ${st.favs.length}`;
+    m.onclick = () => $('favSheet').showModal();
+    favs.appendChild(m);
+  }
+  $('sheetTitle').textContent = `${st.name} 자주 사는 것 ${st.favs.length}`;
+  $('sheetEdit').textContent = favEditing ? '완료' : '편집';
+  const sf = $('sheetFavs');
+  sf.innerHTML = '';
+  st.favs.forEach((name) => sf.appendChild(favChip(name)));
+  if ($('favSheet').open && !st.favs.length) $('favSheet').close();
 }
 
 function toggleFav(name) {
@@ -225,6 +267,11 @@ $('form').onsubmit = (e) => {
 
 $('clear').onclick = () => { const st = store(); st.items = st.items.filter((x) => !x.done); save(); render(); };
 $('favEdit').onclick = () => { favEditing = !favEditing; render(); };
+$('sheetEdit').onclick = () => { favEditing = !favEditing; render(); };
+$('sheetClose').onclick = () => $('favSheet').close();
+$('grab').onclick = () => $('favSheet').close();
+$('favSheet').addEventListener('click', (e) => { if (e.target === $('favSheet') && e.clientY < $('favSheet').getBoundingClientRect().top) $('favSheet').close(); });
+$('favSheet').addEventListener('close', () => { if (favEditing) { favEditing = false; render(); } });
 
 // 가게 추가/이름 바꾸기/삭제
 let editing = -1;
