@@ -38,6 +38,8 @@ nav::-webkit-scrollbar{display:none}
 .tab span{color:var(--muted)}
 .tab.on{background:var(--purple);border-color:var(--purple);color:#fff;font-weight:700}
 .tab.on span{color:#fff;opacity:.8}
+.tab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
+.tab.drag{transition:none;position:relative;z-index:2;box-shadow:0 8px 20px rgba(86,57,127,.3);transform:scale(1.06)}
 .round{flex:none;width:44px;height:44px;border-radius:999px;border:1px dashed var(--box);background:transparent;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
 main{flex:1;overflow-y:auto;padding:0 16px 16px}
 ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -165,8 +167,9 @@ function render() {
   S.stores.forEach((s, i) => {
     const b = document.createElement('button');
     b.className = 'tab' + (s === st ? ' on' : '');
+    b.dataset.id = s.id;
     b.innerHTML = `${esc(s.name)} <span>${s.items.filter((x) => !x.done).length}</span>`;
-    b.onclick = () => { if (s === st) openStore(i); else { S.cur = i; favEditing = false; save(); render(); } };
+    b.onclick = () => { if (dragJustEnded) return; if (s === st) openStore(i); else { S.cur = i; favEditing = false; save(); render(); } };
     tabs.appendChild(b);
   });
   const add = document.createElement('button');
@@ -300,6 +303,59 @@ $('storeDlg').addEventListener('close', () => { delete $('storeDel').dataset.sur
 
 function hint(t) { $('hint').hidden = !t; $('hint').textContent = t || ''; }
 $('entry').addEventListener('blur', () => setTimeout(() => hint(''), 300));
+
+// 가게 탭 길게 눌러 끌어서 순서 바꾸기
+let drag = null, pressTimer = null, dragJustEnded = false;
+const nav = $('tabs');
+function tabAt(t) { return t && t.closest ? t.closest('.tab') : null; }
+function startPress(el, x, y) {
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(() => {
+    drag = { el, x, lastX: x };
+    el.classList.add('drag');
+    if (navigator.vibrate) navigator.vibrate(15);
+  }, 350);
+  return { x, y };
+}
+let press = null;
+function moveTo(x) {
+  if (!drag) return;
+  const el = drag.el;
+  el.style.transform = `translateX(${x - drag.x}px) scale(1.06)`;
+  const r = el.getBoundingClientRect(), mid = r.left + r.width / 2;
+  const prev = el.previousElementSibling, next = el.nextElementSibling;
+  if (prev && prev.classList.contains('tab')) {
+    const pr = prev.getBoundingClientRect();
+    if (mid < pr.left + pr.width / 2) { nav.insertBefore(el, prev); drag.x -= pr.width + 8; el.style.transform = `translateX(${x - drag.x}px) scale(1.06)`; }
+  }
+  if (next && next.classList.contains('tab')) {
+    const nr = next.getBoundingClientRect();
+    if (mid > nr.left + nr.width / 2) { nav.insertBefore(next, el); drag.x += nr.width + 8; el.style.transform = `translateX(${x - drag.x}px) scale(1.06)`; }
+  }
+}
+function endPress() {
+  clearTimeout(pressTimer); pressTimer = null; press = null;
+  if (!drag) return;
+  const curId = store().id;
+  const order = [...nav.querySelectorAll('.tab')].map((t) => t.dataset.id);
+  S.stores.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  S.cur = S.stores.findIndex((x) => x.id === curId);
+  drag = null; dragJustEnded = true; setTimeout(() => { dragJustEnded = false; }, 350);
+  save(); render();
+}
+nav.addEventListener('touchstart', (e) => { const el = tabAt(e.target); if (!el) return; const t = e.touches[0]; press = startPress(el, t.clientX, t.clientY); }, { passive: true });
+nav.addEventListener('touchmove', (e) => {
+  const t = e.touches[0];
+  if (drag) { e.preventDefault(); moveTo(t.clientX); return; }
+  if (press && (Math.abs(t.clientX - press.x) > 8 || Math.abs(t.clientY - press.y) > 8)) { clearTimeout(pressTimer); press = null; }
+}, { passive: false });
+nav.addEventListener('touchend', endPress);
+nav.addEventListener('touchcancel', endPress);
+nav.addEventListener('contextmenu', (e) => e.preventDefault());
+// 컴퓨터에서도 마우스로
+nav.addEventListener('mousedown', (e) => { const el = tabAt(e.target); if (el) press = startPress(el, e.clientX, e.clientY); });
+window.addEventListener('mousemove', (e) => { if (drag) moveTo(e.clientX); else if (press && Math.abs(e.clientX - press.x) > 8) { clearTimeout(pressTimer); press = null; } });
+window.addEventListener('mouseup', endPress);
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
