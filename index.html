@@ -167,7 +167,7 @@ function render() {
     const li = document.createElement('li');
     if (it.done) li.className = 'done';
     li.innerHTML = `<button class="icon" data-a="toggle" aria-label="${esc(it.name)} ${it.done ? '체크 해제' : '샀어요'}"><span class="box">${it.done ? ICON.check : ''}</span></button>
-      <span class="name"><span>${esc(it.name)}</span>${it.at ? `<span class="when">${when(it.at)} 적음</span>` : ''}</span>
+      <span class="name"><span>${esc(it.name)}</span>${it.at ? `<span class="when">${when(it.at)} 메모</span>` : ''}</span>
       <button class="icon" data-a="star" aria-label="${esc(it.name)} ${fav ? '즐겨찾기 해제' : '즐겨찾기'}">${ICON.star(fav)}</button>
       <button class="icon del" data-a="del" aria-label="${esc(it.name)} 삭제">${ICON.x}</button>`;
     li.querySelector('[data-a=toggle]').onclick = () => { it.done = !it.done; save(); render(); };
