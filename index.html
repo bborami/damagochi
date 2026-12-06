@@ -85,7 +85,7 @@ dialog input{width:100%;height:48px;border-radius:12px;border:1px solid var(--li
 <footer>
   <p id="hint" hidden></p>
   <div>
-    <div class="favhead"><p>★ 자주 사는 것 · 탭하면 추가</p><button id="favEdit">편집</button></div>
+    <div class="favhead"><p>자주 사는 것 · 탭하면 추가</p><button id="favEdit">편집</button></div>
     <div id="favs"></div>
   </div>
   <button type="button" id="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>말로 입력하기</button>
@@ -112,7 +112,7 @@ const $ = (id) => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ICON = {
   check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  star: (on) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${on ? '#F39BBE' : 'none'}" stroke="${on ? '#D2648F' : '#C7B3D6'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>`,
+  star: (on) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${on ? '#F39BBE' : 'none'}" stroke="${on ? '#D2648F' : '#C7B3D6'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h17l-1.6 8.3a2 2 0 0 1-2 1.7H7.1a2 2 0 0 1-2-1.7z"/><path d="M8.5 10l3-5.5M15.5 10l-3-5.5" fill="none"/></svg>`,
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
 };
@@ -183,7 +183,7 @@ function render() {
   favs.innerHTML = '';
   $('favEdit').textContent = favEditing ? '완료' : '편집';
   $('favEdit').hidden = st.favs.length === 0 && !favEditing;
-  if (!st.favs.length) favs.innerHTML = '<p class="nofav">항목 옆 ☆를 누르면 여기에 저장돼요</p>';
+  if (!st.favs.length) favs.innerHTML = '<p class="nofav">항목 옆 장바구니를 누르면 여기에 저장돼요</p>';
   st.favs.forEach((name) => {
     const b = document.createElement('button');
     b.className = 'chip' + (favEditing ? ' edit' : '');
