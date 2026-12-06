@@ -73,8 +73,6 @@ footer{background:#fff;border-top:1px solid var(--line2);padding:12px 16px calc(
 form{display:flex;gap:8px;align-items:center;margin:0}
 #entry{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px;font-family:inherit;color:var(--ink);outline-color:var(--purple)}
 #entry::placeholder{color:#8D8296}
-#mic{width:100%;height:48px;border-radius:14px;border:0;background:var(--lav);color:var(--purple-d);font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
-#mic:active{background:#E6D8F5}
 #addBtn{flex:none;width:48px;height:48px;border-radius:14px;border:0;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center}
 dialog{border:0;border-radius:20px;padding:20px;width:min(340px,90vw);color:var(--ink);background:#fff}
 dialog::backdrop{background:rgba(43,34,51,.35)}
@@ -98,7 +96,6 @@ dialog input{width:100%;height:48px;border-radius:12px;border:1px solid var(--li
     <div class="favhead"><p>자주 사는 것 · 탭하면 추가</p><button id="favEdit">편집</button></div>
     <div id="favs"></div>
   </div>
-  <button type="button" id="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>말로 입력하기</button>
   <form id="form">
     <label for="entry" class="sr">살 것 입력</label>
     <input id="entry" autocomplete="off" enterkeyhint="done">
@@ -299,14 +296,7 @@ $('storeDel').onclick = () => {
 };
 $('storeDlg').addEventListener('close', () => { delete $('storeDel').dataset.sure; $('storeDel').textContent = '이 가게 삭제'; });
 
-// 말로 입력: 아이폰 키보드 받아쓰기를 쓰도록 입력창을 열어 줌
 function hint(t) { $('hint').hidden = !t; $('hint').textContent = t || ''; }
-let hintTimer = null;
-$('mic').onclick = () => {
-  $('entry').focus();
-  hint('키보드 아래쪽 🎤를 누르고 말해 주세요. "우유랑 계란"처럼 말하면 두 개가 들어가요. 다 말하면 완료를 눌러요.');
-  clearTimeout(hintTimer); hintTimer = setTimeout(() => hint(''), 10000);
-};
 $('entry').addEventListener('blur', () => setTimeout(() => hint(''), 300));
 
 render();
